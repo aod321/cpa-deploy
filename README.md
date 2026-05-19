@@ -16,8 +16,11 @@ cp .env.example .env
 # - Add api-keys for your users
 # - (Optional) Add static API keys for backend providers
 
-# 3. Start
-docker compose up -d
+# 3. Start (choose one)
+# Bridge mode (default, port-mapped):
+docker-compose up -d
+# Host mode (recommended for servers, better OAuth callback support):
+docker-compose -f docker-compose.host.yml up -d
 
 # 4. Add backend accounts via OAuth (repeat per account)
 curl -H 'Authorization: Bearer <MANAGEMENT_KEY>' \
@@ -53,6 +56,15 @@ Users (api-key) ──→ CLIProxyAPI (:8317) ──→ Backend accounts (round-
    export OPENAI_BASE_URL=http://your-server:8317/backend-api/codex
    export OPENAI_API_KEY=<their-key>
    ```
+
+## Network Modes
+
+| File | Mode | When to use |
+|---|---|---|
+| `docker-compose.yml` | Bridge | Local dev, port isolation needed, or running multiple instances |
+| `docker-compose.host.yml` | Host | Servers, OAuth login via SSH tunnel, simpler networking |
+
+Host mode binds directly to the host's network stack — no port mapping needed, OAuth callbacks work seamlessly with SSH tunnels. Bridge mode uses Docker's internal network with explicit port mappings.
 
 ## Ports
 

@@ -1,0 +1,50 @@
+version: "2.4"
+
+services:
+  cli-proxy-api:
+    image: ${CPA_IMAGE:-eceasy/cli-proxy-api:latest}
+    network_mode: host
+    restart: unless-stopped
+    volumes:
+      - ./config.yaml:/CLIProxyAPI/config.yaml
+      - cpa-auths:/root/.cli-proxy-api
+      - cpa-logs:/CLIProxyAPI/logs
+    env_file:
+      - .env
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- --header='Authorization: Bearer '$$MANAGEMENT_KEY http://127.0.0.1:8317/v0/management/debug"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+
+  cpa-manager:
+    image: ${MANAGER_IMAGE:-seakee/cpa-manager:latest}
+    network_mode: host
+    restart: unless-stopped
+    environment:
+      HTTP_ADDR: "0.0.0.0:18317"
+      USAGE_DB_PATH: "/data/usage.sqlite"
+      USAGE_COLLECTOR_MODE: "auto"
+      USAGE_RESP_QUEUE: "usage"
+      USAGE_RESP_POP_SIDE: "right"
+      USAGE_BATCH_SIZE: "100"
+      USAGE_POLL_INTERVAL_MS: "500"
+      USAGE_QUERY_LIMIT: "50000"
+      USAGE_CORS_ORIGINS: "*"
+      CPA_UPSTREAM_URL: "http://127.0.0.1:8317"
+      CPA_MANAGEMENT_KEY: "${MANAGEMENT_KEY}"
+    volumes:
+      - manager-data:/data
+    depends_on:
+      cli-proxy-api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:18317/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+
+volumes:
+  cpa-auths:
+  cpa-logs:
+  manager-data:
