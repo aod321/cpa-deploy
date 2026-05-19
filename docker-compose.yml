@@ -1,7 +1,8 @@
+version: "2.4"
+
 services:
   cli-proxy-api:
     image: ${CPA_IMAGE:-eceasy/cli-proxy-api:latest}
-    pull_policy: always
     restart: unless-stopped
     ports:
       - "${CPA_PORT:-8317}:8317"       # Main API
@@ -17,14 +18,13 @@ services:
     env_file:
       - .env
     healthcheck:
-      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8317/v1/models"]
+      test: ["CMD-SHELL", "wget -qO- --header='Authorization: Bearer '$$MANAGEMENT_KEY http://127.0.0.1:8317/v0/management/debug"]
       interval: 15s
       timeout: 5s
       retries: 3
 
   cpa-manager:
     image: ${MANAGER_IMAGE:-seakee/cpa-manager:latest}
-    pull_policy: always
     restart: unless-stopped
     ports:
       - "${MANAGER_PORT:-18317}:18317"
