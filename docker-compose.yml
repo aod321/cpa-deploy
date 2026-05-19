@@ -1,0 +1,57 @@
+services:
+  cli-proxy-api:
+    image: ${CPA_IMAGE:-eceasy/cli-proxy-api:latest}
+    pull_policy: always
+    restart: unless-stopped
+    ports:
+      - "${CPA_PORT:-8317}:8317"       # Main API
+      - "8085:8085"                     # Alt API
+      - "1455:1455"                     # OAuth callback
+      - "54545:54545"                   # Claude callback
+      - "51121:51121"                   # Antigravity callback
+      - "11451:11451"                   # RESP usage queue
+    volumes:
+      - ./config.yaml:/CLIProxyAPI/config.yaml
+      - cpa-auths:/root/.cli-proxy-api
+      - cpa-logs:/CLIProxyAPI/logs
+    env_file:
+      - .env
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8317/v1/models"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+
+  cpa-manager:
+    image: ${MANAGER_IMAGE:-seakee/cpa-manager:latest}
+    pull_policy: always
+    restart: unless-stopped
+    ports:
+      - "${MANAGER_PORT:-18317}:18317"
+    environment:
+      HTTP_ADDR: "0.0.0.0:18317"
+      USAGE_DB_PATH: "/data/usage.sqlite"
+      USAGE_COLLECTOR_MODE: "auto"
+      USAGE_RESP_QUEUE: "usage"
+      USAGE_RESP_POP_SIDE: "right"
+      USAGE_BATCH_SIZE: "100"
+      USAGE_POLL_INTERVAL_MS: "500"
+      USAGE_QUERY_LIMIT: "50000"
+      USAGE_CORS_ORIGINS: "*"
+      CPA_UPSTREAM_URL: "http://cli-proxy-api:8317"
+      CPA_MANAGEMENT_KEY: "${MANAGEMENT_KEY}"
+    volumes:
+      - manager-data:/data
+    depends_on:
+      cli-proxy-api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:18317/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+
+volumes:
+  cpa-auths:
+  cpa-logs:
+  manager-data:

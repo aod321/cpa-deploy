@@ -1,0 +1,9 @@
+# Secrets
+.env
+
+# Runtime data
+auths/
+logs/
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal

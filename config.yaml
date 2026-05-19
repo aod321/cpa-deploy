@@ -1,0 +1,65 @@
+host: ""
+port: 8317
+
+remote-management:
+  allow-remote: true
+  # Plaintext on first run; auto-hashed to bcrypt on startup.
+  # Must match MANAGEMENT_KEY in .env.
+  secret-key: "change-me-to-a-strong-secret"
+
+auth-dir: "~/.cli-proxy-api"
+
+# API keys distributed to your users (proxy authentication allowlist).
+# Each user gets one key; all share the backend account pool.
+api-keys:
+  - "user-alice-key"
+  - "user-bob-key"
+  # - "user-charlie-key"
+
+usage-statistics-enabled: true
+redis-usage-queue-retention-seconds: 60
+
+debug: false
+logging-to-file: true
+
+proxy-url: ""
+
+request-retry: 3
+max-retry-interval: 30
+
+quota-exceeded:
+  switch-project: true
+  switch-preview-model: true
+
+routing:
+  strategy: "round-robin"
+  session-affinity: false
+  session-affinity-ttl: "1h"
+
+ws-auth: true
+
+# ── Backend account pool ────────────────────────────────────────
+# Option 1: Codex API keys (static)
+# codex-api-key:
+#   - api-key: "sk-account1"
+#     base-url: "https://api.openai.com/v1"
+#   - api-key: "sk-account2"
+#     base-url: "https://api.openai.com/v1"
+
+# Option 2: Claude API keys
+# claude-api-key:
+#   - api-key: "sk-ant-..."
+
+# Option 3: Gemini API keys
+# gemini-api-key:
+#   - api-key: "AIzaSy..."
+
+# Option 4: OpenAI-compatible providers
+# openai-compatibility:
+#   - name: "openrouter"
+#     base-url: "https://openrouter.ai/api/v1"
+#     api-key-entries:
+#       - api-key: "sk-or-..."
+
+# OAuth accounts are added at runtime via the management API or CPA-Manager.
+# They are stored in the cpa-auths volume (auth-dir).
